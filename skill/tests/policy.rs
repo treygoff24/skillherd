@@ -768,6 +768,41 @@ fn search_ranks_name_hits_before_description_hits() {
 }
 
 #[test]
+fn search_ranks_a_phrase_then_a_name_word_then_common_word_hits() {
+    let fixture = Fixture::new();
+    for (name, description) in [
+        ("z-guide", "Release checklist for external publishing"),
+        ("z-checklist", "Steps for shipping"),
+        ("a-list", "Checklist for publication"),
+        ("a-release-note", "Release notes and catalog maintenance"),
+        ("b-announcement", "Announce a release"),
+        ("c-signing", "Sign a release"),
+    ] {
+        fixture.write_skill(name, &format!("---\ndescription: {description}\n---\n"));
+    }
+    let data = fixture.data(&["search", "release checklist", "--json"]);
+    assert_eq!(
+        &Fixture::names(&data)[..3],
+        ["z-guide", "z-checklist", "a-list"]
+    );
+}
+
+#[test]
+fn search_prefers_a_rare_subject_to_a_common_verb() {
+    let fixture = Fixture::new();
+    for (name, description) in [
+        ("a-movie", "Make a narrated video"),
+        ("b-letters", "Make a draft for a letter"),
+        ("c-graphics", "Make illustrations for an article"),
+        ("slideshow", "Design and arrange slides for a talk"),
+    ] {
+        fixture.write_skill(name, &format!("---\ndescription: {description}\n---\n"));
+    }
+    let data = fixture.data(&["search", "make slides", "--json"]);
+    assert_eq!(data["skills"][0]["name"], "slideshow", "{data}");
+}
+
+#[test]
 fn discovery_bounds_piped_output_and_retains_full_results_on_request() {
     let fixture = Fixture::new();
     fixture.setup();
@@ -783,7 +818,8 @@ fn discovery_bounds_piped_output_and_retains_full_results_on_request() {
     let output = fixture.run(&["search", "diagnose the lock contention"]);
     assert!(output.status.success());
     let text = String::from_utf8(output.stdout).unwrap();
-    let lines: Vec<_> = text.lines().collect();
+    let mut lines: Vec<_> = text.lines().collect();
+    assert_eq!(lines.pop(), Some("5 of 7 shown; --json for all."));
     assert_eq!(lines.len(), 5, "{text}");
     for (n, line) in lines.iter().enumerate() {
         let (name, rest) = line.split_once(" — ").unwrap();
@@ -802,8 +838,15 @@ fn discovery_bounds_piped_output_and_retains_full_results_on_request() {
     let specific = fixture.run(&["search", "inspect lock file"]);
     assert!(specific.status.success());
     let specific = String::from_utf8(specific.stdout).unwrap();
-    assert_eq!(specific.lines().count(), 1, "{specific}");
+    assert_eq!(specific.lines().count(), 2, "{specific}");
     assert!(specific.starts_with("aaa-lock — "));
+    assert!(specific.ends_with("1 of 7 shown; --json for all.\n"));
+
+    let partial = fixture.run(&["search", "inspect unobtainium"]);
+    assert!(partial.status.success());
+    let partial = String::from_utf8(partial.stdout).unwrap();
+    assert!(partial.starts_with("aaa-lock — "));
+    assert!(partial.ends_with("Partial matches; try fewer or different words.\n"));
 
     let one = fixture.run(&["info", "lock-audit-0"]);
     assert!(one.status.success());

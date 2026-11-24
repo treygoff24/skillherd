@@ -46,11 +46,18 @@ pub fn summary(kind: Kind, envelope: &Envelope, dry_run: bool) -> Option<String>
         Kind::Doctor => doctor(data)?,
         Kind::Search => {
             let skills = data["skills"].as_array()?;
-            return Some(if skills.is_empty() {
-                "No matches. Try fewer or different words.\n".to_string()
-            } else {
-                skills.iter().map(skill_line).collect::<Option<String>>()?
-            });
+            if skills.is_empty() {
+                return Some("No matches. Try fewer or different words.\n".to_string());
+            }
+            let mut out = skills.iter().map(skill_line).collect::<Option<String>>()?;
+            let shown = skills.len();
+            let count = data["count"].as_u64()?;
+            if (shown as u64) < count {
+                writeln!(out, "{shown} of {count} shown; --json for all.").ok()?;
+            } else if data["partial"] == true {
+                writeln!(out, "Partial matches; try fewer or different words.").ok()?;
+            }
+            return Some(out);
         }
         Kind::Info => return skill_line(data),
     };

@@ -13,15 +13,19 @@ pub fn run(args: &InfoArgs, paths: &Paths, _dry_run: bool) -> Result<Value> {
     let name = validate_name(&args.name)?;
     let policy = policy::load(paths)?;
 
-    let Some(entry) = library::find_entry(paths, name)? else {
-        let names = library::catalog_names(paths)?;
+    let names = library::catalog_names(paths)?;
+    if names
+        .binary_search_by(|candidate| candidate.as_str().cmp(name))
+        .is_err()
+    {
         return Err(library::missing_skill(
             paths,
             &policy,
             names.iter().map(String::as_str),
             name,
         ));
-    };
+    }
+    let entry = library::read_entry(paths, name)?;
     let row = policy.row(name);
 
     Ok(json!({

@@ -253,14 +253,15 @@ unless telemetry is disabled. `skillherd` sets `DISABLE_TELEMETRY=1` and
 ## Search and skill details
 
 `skillherd search QUERY` accepts a phrase or separate words. It matches names
-and descriptions without regard to case. For queries with several words, it
-also matches individual words, ignoring common filler words. Literal matches
-cover the whole query; if there is a tie in coverage, a name match ranks ahead
-of a description match.
+and descriptions without regard to case. It ignores conversational filler
+and gives more weight to words that match fewer skills. It recognizes simple
+English inflections such as `audit` and `auditing`. An exact skill name ranks
+first; name and phrase matches break ties in word coverage.
 
 By default, search prints up to five results with the best word coverage,
-even when stdout is a pipe. Each line gives the skill name, up to 120
-characters of its description, and the Razor tool call to load it.
+even when stdout is a pipe. A final line says when results were omitted or
+when none matched the whole query. Each result gives the skill name, up to
+120 characters of its description, and the Razor tool call to load it.
 `skillherd info NAME` prints the same line for one named skill. In Razor,
 call the `skill` tool with `{"name":"NAME"}`; the library must be listed in
 the top-level `skills` array in Razor's configuration.

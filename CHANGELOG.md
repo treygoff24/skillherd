@@ -9,7 +9,8 @@ change the command line, the configuration or the library file formats.
 
 ### Changed
 
-- `search` ranks phrases and words and prints up to five short results.
+- `search` ranks words by how rarely they occur in the catalog and prints up
+  to five short results with a note when they are partial or limited.
   `info` prints one short result. Use `--json` or `--pretty` for the full
   reports.
 

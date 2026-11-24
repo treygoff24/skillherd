@@ -115,23 +115,12 @@ pub fn catalog_names(paths: &Paths) -> Result<Vec<String>> {
     Ok(names)
 }
 
-/// Read the full details of one entry when its skill file exists.
-pub fn find_entry(paths: &Paths, name: &str) -> Result<Option<SkillEntry>> {
-    let name = validate_name(name)?;
-    paths
-        .library
-        .join(name)
-        .join(SKILL_FILE)
-        .is_file()
-        .then(|| read_entry(paths, name))
-        .transpose()
-}
-
 fn read_description(path: &Path) -> String {
     description_of(&fs::read_to_string(path.join(SKILL_FILE)).unwrap_or_default())
 }
 
-fn read_entry(paths: &Paths, name: &str) -> Result<SkillEntry> {
+/// Read metadata for an exact name obtained from the catalog.
+pub(crate) fn read_entry(paths: &Paths, name: &str) -> Result<SkillEntry> {
     let path = paths.library.join(name);
     let meta = fs::symlink_metadata(&path)
         .map_err(|err| Error::io(&format!("reading entry {}", path.display()), &err))?;
