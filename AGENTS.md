@@ -1,22 +1,16 @@
 # Contributing to skillherd
 
-Instructions for anyone changing this repository, human or coding agent.
-`CLAUDE.md` is a link to this file.
+Skillherd searches a skill library, imports upstream skills, and renders
+selected skills into the folders agents read.
 
 ## What is here
 
-- `skill/`: the `skillherd` CLI, a Rust crate (edition 2024, Rust 1.88 or newer).
-  The binary is `skillherd`; integration tests are in `skill/tests/`, with
-  fixtures (stub `npx` and `gh`, a local upstream builder, and stripper
-  expectations) in `skill/tests/fixtures/`. The stripper expectations were
-  recorded from an earlier Python implementation that is not part of this
-  repository: treat them as frozen, and change one only with a reason.
-- `install.sh`: builds the crate and copies the binary into a prefix.
-- `skill/scripts/npx`: the `npx` shim script. `skillherd npx` embeds it at build
-  time; `bin/npx` is a link to it, and `install.sh --with-npx-shim` installs
-  it as an optional `npx` wrapper.
-- `scripts/third-party-notices.sh`: regenerates `THIRD-PARTY-NOTICES`.
-- `tests/`: the gate, the end-to-end acceptance script and the shell suites.
+- `skill/`: the Rust CLI (edition 2024, Rust 1.88 or newer). Integration tests
+  and fixtures live in `skill/tests/`. The stripper expectations come from
+  an earlier Python implementation; change them only with a reason.
+- `install.sh` installs the CLI and optionally the shim in `skill/scripts/npx`,
+  which is also embedded in `skillherd npx`.
+- `tests/`: the build gate, end-to-end acceptance and shell checks.
 - `skills/skillherd/SKILL.md`: a skill that teaches an agent to use the CLI.
 - Documentation: `README.md` (users), `docs/reference.md` (every setting and
   file format), `docs/agent-setup.md` (agents installing the tool for a user),
@@ -69,13 +63,11 @@ bash tests/build-check.test.sh       # the shell syntax checker itself
 bash tests/shell-check.sh            # bash -n and shellcheck on every script
 ```
 
-Run one Rust suite while iterating with
-`cargo test --manifest-path skill/Cargo.toml --test reconcile`.
-`tests/acceptance.sh` runs `skill/target/release/skillherd`, so build it first
-(the gate does; otherwise `cargo build --release --manifest-path
-skill/Cargo.toml`, with `CARGO_TARGET_DIR` unset). CI runs all of the above on
-macOS and Linux, plus a build on Rust 1.88 and a check that
-`THIRD-PARTY-NOTICES` is current.
+Run a single suite with `cargo test --manifest-path skill/Cargo.toml --test reconcile`.
+The gate builds the release binary used by acceptance. To build it separately,
+run `cargo build --release --manifest-path skill/Cargo.toml` with
+`CARGO_TARGET_DIR` unset. CI runs the checks on macOS and Linux and also
+checks Rust 1.88 compatibility and the dependency notices.
 
 The test scripts need `python3`, `git`, `shasum` and, for the shell checks,
 `shellcheck`. The tool itself needs none of Python or shellcheck.
@@ -91,9 +83,14 @@ The test scripts need `python3`, `git`, `shasum` and, for the shell checks,
 
 ## Changes
 
+- Use Razor's `task` tool to find project work and record progress. Tasks and
+  project memory use private Razor settings; keep `.razor/config.local.toml`
+  out of git.
 - Small, focused commits with conventional subjects:
   `feat|fix|test|docs|refactor|chore(scope): summary`, where scope is
-  `skillherd`, `install`, `npx` or a test suite.
+  `skillherd`, `install`, `npx` or a test suite. State what you checked in the
+  handoff. Use the private `origin` for development and get explicit approval
+  for public pushes, tags or releases.
 - Shell changes pass `bash tests/shell-check.sh`.
 - Changes to the crate pass `tests/skill-gate.sh`. Changes to what the tool
   writes, imports or serves also pass `SKIP_GATE=1 tests/acceptance.sh`.
