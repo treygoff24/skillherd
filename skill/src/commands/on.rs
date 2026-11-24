@@ -51,7 +51,12 @@ pub fn run(args: &OnArgs, paths: &Paths, dry_run: bool) -> Result<Value> {
     let catalog = library::catalog(paths)?;
     for name in &names {
         if !catalog.iter().any(|entry| &entry.name == name) {
-            return Err(library::missing_skill(paths, &policy, &catalog, name));
+            return Err(library::missing_skill(
+                paths,
+                &policy,
+                catalog.iter().map(|entry| entry.name.as_str()),
+                name,
+            ));
         }
     }
 

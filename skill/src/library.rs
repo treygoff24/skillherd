@@ -60,6 +60,24 @@ pub struct SkillEntry {
 /// A linked entry is followed to its target, so the five edit-in-project links
 /// read as the skills they are.
 pub fn catalog(paths: &Paths) -> Result<Vec<SkillEntry>> {
+    catalog_names(paths)?
+        .into_iter()
+        .map(|name| read_entry(paths, &name))
+        .collect()
+}
+
+/// Read names and descriptions without inspecting variants or import records.
+pub fn descriptions(paths: &Paths) -> Result<Vec<(String, String)>> {
+    Ok(catalog_names(paths)?
+        .into_iter()
+        .map(|name| {
+            let description = read_description(&paths.library.join(&name));
+            (name, description)
+        })
+        .collect())
+}
+
+pub fn catalog_names(paths: &Paths) -> Result<Vec<String>> {
     let read = match fs::read_dir(&paths.library) {
         Ok(read) => read,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -94,12 +112,23 @@ pub fn catalog(paths: &Paths) -> Result<Vec<SkillEntry>> {
         names.push(name);
     }
     names.sort();
+    Ok(names)
+}
 
-    let mut entries = Vec::with_capacity(names.len());
-    for name in names {
-        entries.push(read_entry(paths, &name)?);
-    }
-    Ok(entries)
+/// Read the full details of one entry when its skill file exists.
+pub fn find_entry(paths: &Paths, name: &str) -> Result<Option<SkillEntry>> {
+    let name = validate_name(name)?;
+    paths
+        .library
+        .join(name)
+        .join(SKILL_FILE)
+        .is_file()
+        .then(|| read_entry(paths, name))
+        .transpose()
+}
+
+fn read_description(path: &Path) -> String {
+    description_of(&fs::read_to_string(path.join(SKILL_FILE)).unwrap_or_default())
 }
 
 fn read_entry(paths: &Paths, name: &str) -> Result<SkillEntry> {
@@ -112,7 +141,6 @@ fn read_entry(paths: &Paths, name: &str) -> Result<SkillEntry> {
     } else {
         None
     };
-    let source = fs::read_to_string(path.join(SKILL_FILE)).unwrap_or_default();
     let npx = read_npx_record(paths, name);
     let local_edit = match &npx {
         Some(record) => entry_hash(paths, name, &path)
@@ -124,7 +152,7 @@ fn read_entry(paths: &Paths, name: &str) -> Result<SkillEntry> {
     Ok(SkillEntry {
         name: name.to_string(),
         path: path.clone(),
-        description: description_of(&source),
+        description: read_description(&path),
         is_symlink,
         link_target,
         variants: read_variants(&path),
@@ -306,15 +334,18 @@ pub fn sets_path(paths: &Paths) -> PathBuf {
 }
 
 /// The one "no such skill" error, with the closest names the pool does hold.
-pub fn missing_skill(paths: &Paths, policy: &Policy, catalog: &[SkillEntry], name: &str) -> Error {
-    let mut candidates: Vec<String> = catalog
-        .iter()
-        .map(|entry| entry.name.clone())
-        .chain(policy.rows.iter().map(|row| row.name.clone()))
+pub fn missing_skill<'a>(
+    paths: &Paths,
+    policy: &'a Policy,
+    names: impl Iterator<Item = &'a str>,
+    name: &str,
+) -> Error {
+    let mut candidates: Vec<&str> = names
+        .chain(policy.rows.iter().map(|row| row.name.as_str()))
         .collect();
     candidates.sort();
     candidates.dedup();
-    let closest = closest_names(candidates.iter().map(String::as_str), name, CLOSE_NAMES);
+    let closest = closest_names(candidates.into_iter(), name, CLOSE_NAMES);
 
     let reason = match policy.row(name) {
         Some(row) => format!(
@@ -735,7 +766,12 @@ mod tests {
         write_skill(&paths.library, "writing-plans", "body\n");
         let entries = catalog(&paths).unwrap();
         let policy = crate::policy::default_policy(&paths);
-        let err = missing_skill(&paths, &policy, &entries, "writing-plan");
+        let err = missing_skill(
+            &paths,
+            &policy,
+            entries.iter().map(|entry| entry.name.as_str()),
+            "writing-plan",
+        );
         assert_eq!(err.code(), "input_not_found");
         assert_eq!(err.exit_code(), 66);
         assert!(

@@ -34,7 +34,7 @@ pub fn dispatch(cli: Cli, paths: &Paths) -> Result<Envelope> {
         Command::Schema(args) => schema::run(&args, paths, dry_run)?,
         Command::Doctor(args) => doctor::run(&args, paths, dry_run)?,
         Command::List(args) => list::run(&args, paths, dry_run)?,
-        Command::Search(args) => search::run(&args, paths, dry_run)?,
+        Command::Search(args) => search::run(&args, paths, cli.global.wants_json())?,
         Command::Info(args) => info::run(&args, paths, dry_run)?,
         Command::On(args) => on::run(&args, paths, dry_run)?,
         Command::Off(args) => off::run(&args, paths, dry_run)?,

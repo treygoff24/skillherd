@@ -749,7 +749,7 @@ fn search_ranks_name_hits_before_description_hits() {
     );
     fixture.write_skill("deslop", "---\ndescription: Tidy prose\n---\n");
 
-    let data = fixture.data(&["search", "POST"]);
+    let data = fixture.data(&["search", "POST", "--json"]);
     assert_eq!(data["count"], 2);
     assert_eq!(Fixture::names(&data), ["post", "blog"]);
     assert_eq!(data["skills"][0]["match"], "name");
@@ -758,13 +758,63 @@ fn search_ranks_name_hits_before_description_hits() {
     let data = fixture.data(&["search", "post", "--names"]);
     assert_eq!(data["names"], serde_json::json!(["post", "blog"]));
 
-    let data = fixture.data(&["search", "nothing-matches-this"]);
+    let data = fixture.data(&["search", "nothing-matches-this", "--pretty"]);
     assert_eq!(data["count"], 0, "an empty result is a success");
     assert_eq!(data["skills"], serde_json::json!([]));
 
     let (exit, error) = fixture.error(&["search", "   "]);
     assert_eq!(exit, 2);
     assert_eq!(error["code"], "usage");
+}
+
+#[test]
+fn discovery_bounds_piped_output_and_retains_full_results_on_request() {
+    let fixture = Fixture::new();
+    fixture.setup();
+    let description = format!(
+        "---\ndescription: >-\n  Diagnose lock contention\n  {}\n---\n",
+        "évidence ".repeat(25)
+    );
+    for n in 0..6 {
+        fixture.write_skill(&format!("lock-audit-{n}"), &description);
+    }
+    fixture.write_skill("aaa-lock", "---\ndescription: Inspect a lock file\n---\n");
+
+    let output = fixture.run(&["search", "diagnose the lock contention"]);
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    let lines: Vec<_> = text.lines().collect();
+    assert_eq!(lines.len(), 5, "{text}");
+    for (n, line) in lines.iter().enumerate() {
+        let (name, rest) = line.split_once(" — ").unwrap();
+        let (summary, load) = rest.rsplit_once(" — ").unwrap();
+        assert_eq!(name, format!("lock-audit-{n}"));
+        assert!(summary.starts_with("Diagnose lock contention évidence"));
+        assert!(summary.chars().count() <= 120);
+        assert_eq!(load, format!("Razor skill({{\"name\":\"{name}\"}})"));
+    }
+
+    let full = fixture.data(&["search", "diagnose", "the", "lock", "contention", "--json"]);
+    assert_eq!(full["count"], 7);
+    assert_eq!(full["skills"][6]["name"], "aaa-lock");
+    assert!(full["skills"][0]["description"].as_str().unwrap().len() > 120);
+
+    let specific = fixture.run(&["search", "inspect lock file"]);
+    assert!(specific.status.success());
+    let specific = String::from_utf8(specific.stdout).unwrap();
+    assert_eq!(specific.lines().count(), 1, "{specific}");
+    assert!(specific.starts_with("aaa-lock — "));
+
+    let one = fixture.run(&["info", "lock-audit-0"]);
+    assert!(one.status.success());
+    assert_eq!(String::from_utf8(one.stdout).unwrap().trim_end(), lines[0]);
+    let no_matches = fixture.run(&["search", "unmatched"]);
+    assert!(no_matches.status.success());
+    assert!(
+        String::from_utf8(no_matches.stdout)
+            .unwrap()
+            .contains("fewer or different words")
+    );
 }
 
 #[test]
@@ -778,7 +828,7 @@ fn info_describes_one_skill_and_suggests_a_close_name() {
     );
     fixture.write_skill("writing-plans", "---\ndescription: Plan a build\n---\n");
 
-    let data = fixture.data(&["info", "alpha"]);
+    let data = fixture.data(&["info", "alpha", "--json"]);
     assert_eq!(data["name"], "alpha");
     assert_eq!(data["tiers"], serde_json::json!(["main"]));
     assert_eq!(data["line"], 3);
@@ -791,7 +841,7 @@ fn info_describes_one_skill_and_suggests_a_close_name() {
         "a main-only row is served by the main surfaces alone"
     );
 
-    let beta = fixture.data(&["info", "beta"]);
+    let beta = fixture.data(&["info", "beta", "--pretty"]);
     assert_eq!(
         beta["visible_in"],
         serde_json::json!([]),
@@ -844,7 +894,7 @@ fn the_catalog_follows_a_linked_entry_and_flags_a_local_edit() {
     )
     .unwrap();
 
-    let info = fixture.data(&["info", "deslop"]);
+    let info = fixture.data(&["info", "deslop", "--json"]);
     assert_eq!(info["is_symlink"], true);
     assert_eq!(
         info["link_target"],
@@ -858,7 +908,7 @@ fn the_catalog_follows_a_linked_entry_and_flags_a_local_edit() {
         "a linked entry with no row is in the pool but on no tier"
     );
 
-    let info = fixture.data(&["info", "alpha"]);
+    let info = fixture.data(&["info", "alpha", "--json"]);
     assert_eq!(info["local_edit"], true);
     assert_eq!(info["npx"]["importedHash"], "0".repeat(64));
     assert_eq!(info["npx"]["variants"]["claude"], "bbb");

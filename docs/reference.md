@@ -250,9 +250,29 @@ The `skills` package reports installs to its maintainers' telemetry endpoint
 unless telemetry is disabled. `skillherd` sets `DISABLE_TELEMETRY=1` and
 `DO_NOT_TRACK=1` for that run; `SKILLHERD_NPX_TELEMETRY=1` leaves it on.
 
+## Search and skill details
+
+`skillherd search QUERY` accepts a phrase or separate words. It matches names
+and descriptions without regard to case. For queries with several words, it
+also matches individual words, ignoring common filler words. Literal matches
+cover the whole query; if there is a tie in coverage, a name match ranks ahead
+of a description match.
+
+By default, search prints up to five results with the best word coverage,
+even when stdout is a pipe. Each line gives the skill name, up to 120
+characters of its description, and the Razor tool call to load it.
+`skillherd info NAME` prints the same line for one named skill. In Razor,
+call the `skill` tool with `{"name":"NAME"}`; the library must be listed in
+the top-level `skills` array in Razor's configuration.
+
+`--json` and `--pretty` return all search matches in the JSON envelope, or
+for `info`, the full description, tiers, visibility, variants and import
+record. `search --names` returns all matching names in its JSON envelope.
+
 ## Output and exit codes
 
-Every command except `skillherd npx` prints one JSON envelope on stdout:
+Commands that emit JSON print one envelope (on stdout for a result, stderr
+for an error):
 
 ```json
 {"ok": true,  "data": { … }, "meta": { "schema_version": "1.0", "paths": { … }, "warnings": [] }}
@@ -262,7 +282,8 @@ Every command except `skillherd npx` prints one JSON envelope on stdout:
 `meta.paths` shows every resolved location (library, stage, lock, each
 harness folder), which is the quickest way to check the configuration. `on`,
 `off`, `render` and `doctor` print a short summary instead when stdout is a
-terminal; `--json` or `--pretty` forces the envelope.
+terminal; `--json` or `--pretty` forces the envelope. `search` and `info` use
+the compact format described above. `npx` passes through upstream output.
 
 `skillherd schema error` lists every error code with its exit code and
 whether a retry can help. The common exit codes: `0` success, `2` usage

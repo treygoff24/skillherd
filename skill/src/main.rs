@@ -103,10 +103,11 @@ fn real_main() -> i32 {
         }
     };
 
-    // On a terminal a person is reading: the commands with a summary print
-    // it instead of the envelope, unless `--json` (or `--pretty`) asks for it.
-    let summary_kind = human::kind(&cli.command)
-        .filter(|_| !cli.global.json && !pretty && std::io::stdout().is_terminal());
+    let summary_kind = if cli.global.wants_json() {
+        None
+    } else {
+        human::kind(&cli.command, std::io::stdout().is_terminal())
+    };
     let dry_run = cli.global.dry_run;
     let result = commands::dispatch(cli, &paths);
     let text = match (&result, summary_kind) {

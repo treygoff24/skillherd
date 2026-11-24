@@ -32,8 +32,7 @@ pub struct GlobalArgs {
     #[arg(long, global = true, default_value_t = false)]
     pub pretty: bool,
 
-    /// Emit the JSON envelope even on a terminal (`on`, `off`, `render` and
-    /// `doctor` print a short summary there otherwise; piped output is JSON).
+    /// Emit the JSON envelope instead of a short summary.
     #[arg(long, global = true, default_value_t = false)]
     pub json: bool,
 
@@ -54,6 +53,12 @@ pub struct GlobalArgs {
     pub pool_remote: Option<String>,
 }
 
+impl GlobalArgs {
+    pub fn wants_json(&self) -> bool {
+        self.json || self.pretty
+    }
+}
+
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Run npx; all following arguments belong to npx. Put skillherd flags before npx.
@@ -69,10 +74,10 @@ pub enum Command {
     /// List skills, by harness, by tier, or the whole catalog.
     List(ListArgs),
 
-    /// Search names and descriptions.
+    /// Find skills by name or description; use --json for all matches.
     Search(SearchArgs),
 
-    /// Describe one skill: tiers, harnesses that see it, variants, npx record.
+    /// Describe one skill; use --json for tiers, visibility and import details.
     Info(InfoArgs),
 
     /// Activate skills for a tier and render.
@@ -160,11 +165,11 @@ pub struct ListArgs {
 
 #[derive(Debug, Clone, Args)]
 pub struct SearchArgs {
-    /// Case-insensitive substring over name and description.
-    #[arg(value_name = "QUERY")]
-    pub query: String,
+    /// A phrase or separate words to match against names and descriptions.
+    #[arg(value_name = "QUERY", required = true, num_args = 1..)]
+    pub query: Vec<String>,
 
-    /// Return names only.
+    /// Return all matching names in the JSON envelope.
     #[arg(long, default_value_t = false)]
     pub names: bool,
 }

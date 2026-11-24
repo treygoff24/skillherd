@@ -37,8 +37,11 @@ Keep the same discipline on the user's behalf. **Ask the user before you:**
 - create, commit to or push a Git repository.
 
 Preview every `skillherd` command that changes something with `--dry-run`
-first. Read every result: commands print a JSON envelope with `"ok"`, and on
-failure `error.code` and `error.suggested_fix`.
+first. For machine-readable results, pass `--json`: read `"ok"`, and on
+failure `error.code` and `error.suggested_fix`. `search` and `info` give
+short results by default. In Razor, use the `skill` tool with
+`{"name":"NAME"}` and put the library's absolute path in the top-level
+`skills` array so it can find skills that aren't listed at startup.
 
 ## 1. Check the prerequisites
 
@@ -263,7 +266,7 @@ fi
 skillherd --dry-run on skillherd
 skillherd on skillherd
 ls -l ~/.claude/skills/skillherd ~/.codex/skills/skillherd
-skillherd info skillherd
+skillherd info skillherd --json
 ```
 
 The `ls` shows two links into the library, and `info` shows

@@ -314,10 +314,15 @@ one command. The distinctions that matter:
   applies the safe ones, moving anything it removes into
   `~/.agents/skill-park/` instead of deleting it.
 
-Every command prints a JSON envelope (`--pretty` indents it), except that
-`on`, `off`, `render` and `doctor` print a short summary on a terminal;
-`--json` asks for the envelope there too. Every command that changes
-something accepts `--dry-run`, except `sync` (use `render --dry-run`).
+`skillherd search "browser automation"` prints up to five short results.
+`skillherd info NAME` prints one. In Razor, call the `skill` tool with
+`{"name":"NAME"}` to load a result; the library must be in Razor's `skills`
+setting. Use `--json` for all search matches or full skill metadata.
+
+Other commands print a JSON envelope (`--pretty` indents it). On a terminal,
+`on`, `off`, `render` and `doctor` print a short summary unless you pass
+`--json` or `--pretty`. Every command that changes something accepts
+`--dry-run`, except `sync` (use `render --dry-run`).
 `skillherd schema` prints the inputs, outputs, error codes and exit codes.
 
 ## Configuration
@@ -401,7 +406,7 @@ What you are trusting:
 
 | Problem | What to do |
 | --- | --- |
-| A skill is missing from a harness | `skillherd info NAME` shows its tiers and which harnesses see it; `skillherd list --harness claude` and `skillherd doctor` show the rest. Check the library and tier. |
+| A skill is missing from a harness | `skillherd info NAME --json` shows its tiers and which harnesses see it; `skillherd list --harness claude` and `skillherd doctor` show the rest. Check the library and tier. |
 | `foreign_shadow` or a foreign entry | Something the tool did not make holds that name in a harness folder. Inspect it, then move or remove it yourself; the tool will not. |
 | `install.sh` refuses a name collision | If the destination is occupied, choose another `--prefix`. If a foreign `skillherd` is anywhere on `PATH`, a new prefix alone does not help: inspect it, then move it or run the installer with a `PATH` that excludes it. Keep Cargo and build tools reachable. |
 | `sync` refuses to pull | Resolve the library's local changes or divergent history yourself, then `skillherd sync` again. |

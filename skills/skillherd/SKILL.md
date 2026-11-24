@@ -16,7 +16,8 @@ policy file, `<library>/.globals/sets`, are the source of truth; the harness
 folders are output. Change the library and the policy, never the harness
 folders.
 
-Every command prints a JSON envelope: read `ok`, then `data`, or
+`search` and `info` print a short result by default. Pass `--json` for the
+full envelope: read `ok`, then `data`, or
 `error.code` and `error.suggested_fix`. `meta.paths.library` is the library's
 location. `skillherd schema` prints the full contract.
 
@@ -25,10 +26,14 @@ location. `skillherd schema` prints the full contract.
 ```bash
 skillherd list --all                 # every skill and the harnesses that see it
 skillherd list --harness claude      # what one harness sees
-skillherd info NAME                  # tiers, visibility, variants, upstream record
-skillherd search WORD
+skillherd search "browser automation"
+skillherd info NAME                  # description and how to load the skill
+skillherd info NAME --json           # tiers, visibility, variants, upstream record
 skillherd doctor                     # exit 1 when warnings remain
 ```
+
+In Razor, call the `skill` tool with `{"name":"NAME"}`. The library must be
+listed in the top-level `skills` array in Razor's configuration.
 
 ## Change
 

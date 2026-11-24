@@ -1,11 +1,8 @@
-//! Human-readable summaries for the commands people run by hand.
+//! Short text results for a person or an agent.
 //!
 //! `on`, `off`, `render` and `doctor` print one of these instead of the JSON
-//! envelope when stdout is a terminal and `--json` was not given. The
-//! envelope stays the contract: piped output, `--json` and every other
-//! command are unchanged. Each formatter reads the command's own `data`
-//! payload and returns `None` for a shape it does not know, which falls back
-//! to the envelope.
+//! envelope on a terminal. `search` and `info` also print text in pipes.
+//! Explicit JSON options take precedence.
 
 use std::fmt::Write as _;
 
@@ -21,15 +18,19 @@ pub enum Kind {
     Off,
     Render,
     Doctor,
+    Search,
+    Info,
 }
 
 /// The summary kind of a parsed command, if it has one.
-pub fn kind(command: &Command) -> Option<Kind> {
+pub fn kind(command: &Command, terminal: bool) -> Option<Kind> {
     match command {
-        Command::On(_) => Some(Kind::On),
-        Command::Off(_) => Some(Kind::Off),
-        Command::Render(_) => Some(Kind::Render),
-        Command::Doctor(_) => Some(Kind::Doctor),
+        Command::On(_) if terminal => Some(Kind::On),
+        Command::Off(_) if terminal => Some(Kind::Off),
+        Command::Render(_) if terminal => Some(Kind::Render),
+        Command::Doctor(_) if terminal => Some(Kind::Doctor),
+        Command::Search(args) if !args.names => Some(Kind::Search),
+        Command::Info(_) => Some(Kind::Info),
         _ => None,
     }
 }
@@ -43,9 +44,43 @@ pub fn summary(kind: Kind, envelope: &Envelope, dry_run: bool) -> Option<String>
         Kind::Off => policy_edit(data, "off", dry_run)?,
         Kind::Render => render(data, dry_run)?,
         Kind::Doctor => doctor(data)?,
+        Kind::Search => {
+            let skills = data["skills"].as_array()?;
+            return Some(if skills.is_empty() {
+                "No matches. Try fewer or different words.\n".to_string()
+            } else {
+                skills.iter().map(skill_line).collect::<Option<String>>()?
+            });
+        }
+        Kind::Info => return skill_line(data),
     };
     warnings(&mut out, &envelope.meta.warnings);
     Some(out)
+}
+
+fn skill_line(data: &Value) -> Option<String> {
+    let name = data["name"].as_str()?;
+    let description = data["description"]
+        .as_str()?
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let description: String = description.chars().filter(|ch| !ch.is_control()).collect();
+    let description = if description.is_empty() {
+        "No description".to_string()
+    } else if let Some((end, _)) = description.char_indices().nth(120) {
+        let (ellipsis, _) = description.char_indices().nth(119)?;
+        let end = description[..end]
+            .rfind(' ')
+            .filter(|&i| i > 0)
+            .unwrap_or(ellipsis);
+        format!("{}…", &description[..end])
+    } else {
+        description
+    };
+    Some(format!(
+        "{name} — {description} — Razor skill({{\"name\":\"{name}\"}})\n"
+    ))
 }
 
 fn strings(value: &Value) -> Vec<String> {

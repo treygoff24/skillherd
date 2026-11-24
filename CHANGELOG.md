@@ -7,6 +7,12 @@ change the command line, the configuration or the library file formats.
 
 ## [Unreleased]
 
+### Changed
+
+- `search` ranks phrases and words and prints up to five short results.
+  `info` prints one short result. Use `--json` or `--pretty` for the full
+  reports.
+
 ## [0.1.1] - 2026-10-23
 
 ### Fixed

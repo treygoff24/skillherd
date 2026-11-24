@@ -223,9 +223,9 @@ fn invocations() -> Vec<Vec<&'static str>> {
         vec!["list", "--harness", "claude"],
         vec!["list", "--tier", "lane"],
         vec!["list", "--all"],
-        vec!["search", "post"],
+        vec!["search", "post", "--json"],
         vec!["search", "post", "--names"],
-        vec!["info", "post"],
+        vec!["info", "post", "--json"],
         vec!["on", "post"],
         vec!["on", "post", "--tier", "lane"],
         vec![

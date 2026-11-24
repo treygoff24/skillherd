@@ -11,11 +11,16 @@ use crate::policy;
 
 pub fn run(args: &InfoArgs, paths: &Paths, _dry_run: bool) -> Result<Value> {
     let name = validate_name(&args.name)?;
-    let catalog = library::catalog(paths)?;
     let policy = policy::load(paths)?;
 
-    let Some(entry) = catalog.iter().find(|entry| entry.name == name) else {
-        return Err(library::missing_skill(paths, &policy, &catalog, name));
+    let Some(entry) = library::find_entry(paths, name)? else {
+        let names = library::catalog_names(paths)?;
+        return Err(library::missing_skill(
+            paths,
+            &policy,
+            names.iter().map(String::as_str),
+            name,
+        ));
     };
     let row = policy.row(name);
 
