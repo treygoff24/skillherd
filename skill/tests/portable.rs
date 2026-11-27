@@ -800,7 +800,12 @@ fn configured_surface_roots_and_custom_sync_hook_work() {
     fs::write(&script, "#!/bin/sh\necho custom-hook\n").unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
     s.config(json!({"library": "pool", "claude_home": "alternate-claude", "codex_home": "alternate-codex", "sync_command": "~/sync-hook"}));
-    let report = ok(s.cmd().arg("sync").output().unwrap());
+    let report = ok(s
+        .cmd()
+        .env("CODEX_HOME", s.home().join("profile-store/work/codex"))
+        .arg("sync")
+        .output()
+        .unwrap());
     assert_eq!(report["data"]["command"], script.to_str().unwrap());
     assert_eq!(
         report["meta"]["paths"]["claude_shared"],

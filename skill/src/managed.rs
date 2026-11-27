@@ -228,7 +228,9 @@ pub fn entry_at(entry_path: &Path, paths: &Paths) -> Result<Option<Entry>> {
             fs::read_link(entry_path).map_err(|err| Error::io("reading a link", &err))?;
         let base = entry_path.parent().unwrap_or_else(|| Path::new("."));
         let target = lexical_abs(base, &link_text);
-        let dangling = !target.exists();
+        // Keep the lexical target for ownership, but let the filesystem
+        // resolve this path through profile aliases when checking liveness.
+        let dangling = !entry_path.exists();
         EntryKind::Symlink { target, dangling }
     } else if meta.is_dir() {
         EntryKind::Dir
@@ -505,6 +507,24 @@ mod tests {
             fixture.paths.library.join("post"),
             "the lexical target is under the library"
         );
+    }
+
+    #[test]
+    fn link_through_profile_alias_is_checked_where_the_kernel_resolves_it() {
+        let fixture = Fixture::new();
+        let surface = fixture.paths.codex_home.join("skills");
+        fs::create_dir_all(&surface).unwrap();
+        fs::create_dir_all(fixture.paths.library.join("post")).unwrap();
+        symlink("../../.agents/skill-library/post", surface.join("post")).unwrap();
+
+        let profiles = fixture.dir.path().join("profiles/work");
+        fs::create_dir_all(&profiles).unwrap();
+        let alias = profiles.join("codex");
+        symlink(&fixture.paths.codex_home, &alias).unwrap();
+        let entry = entry_at(&alias.join("skills/post"), &fixture.paths)
+            .unwrap()
+            .unwrap();
+        assert!(!entry.is_dangling());
     }
 
     /// `npx skills add -g` links `~/.claude/skills/<name>` into the shared

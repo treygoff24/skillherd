@@ -10,9 +10,9 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-/// Local imports have no fetchable remote. Invalid records are left for
-/// reconcile to report, rather than silently reinterpreted as remote sources.
-fn local_imports(paths: &Paths) -> Result<BTreeSet<String>> {
+/// Local imports have no fetchable remote. Check the requested import
+/// records for edits even when the upstream does not send a new arrival.
+fn inspect_imports(paths: &Paths, wanted: impl Fn(&str) -> bool) -> Result<BTreeSet<String>> {
     let dir = paths.library.join(".npx");
     let read = match std::fs::read_dir(&dir) {
         Ok(read) => read,
@@ -38,6 +38,22 @@ fn local_imports(paths: &Paths) -> Result<BTreeSet<String>> {
         if record.source_type == "local" {
             names.insert(name.to_string());
         }
+        let entry = paths.library.join(name);
+        if wanted(name) && entry.is_dir() && !entry.is_symlink() {
+            match crate::hash::committed_tree_hash(&paths.library, name, &entry, &[]) {
+                Ok(hash) if hash != record.imported_hash => crate::output::warn(
+                    "local_import_diverged",
+                    format!(
+                        "{name} differs from its last import; an unchanged upstream does not resolve this. Run `skillherd doctor` for details."
+                    ),
+                ),
+                Ok(_) => {}
+                Err(error) => crate::output::warn(
+                    "npx_entry_unhashed",
+                    format!("could not hash {}: {error}", entry.display()),
+                ),
+            }
+        }
     }
     Ok(names)
 }
@@ -61,8 +77,8 @@ pub fn run(args: &UpdateArgs, paths: &Paths, dry_run: bool) -> Result<Value> {
         dry_run,
         || {
             let tracked = release::tracked(paths)?;
-            let wanted = |name: &String| args.names.is_empty() || args.names.contains(name);
-            let local = local_imports(paths)?;
+            let wanted = |name: &str| args.names.is_empty() || args.names.iter().any(|n| n == name);
+            let local = inspect_imports(paths, wanted)?;
             for name in local.iter().filter(|name| wanted(name)) {
                 crate::output::warn("local_update_skipped", format!(
                     "{name} was imported from a local path and has no remote to update; use `skillherd install <local-path> --skill {name}` to import it again."

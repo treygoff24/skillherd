@@ -19,7 +19,7 @@ is optional; an unknown key in it is an error.
 | Library remote | `remote` | `SKILLHERD_POOL_REMOTE` | `--pool-remote URL` | none |
 | Custom sync command | `sync_command` | `SKILLHERD_SYNC_COMMAND` | | none |
 | Claude Code root | `claude_home` | `CLAUDE_SHARED`, `CLAUDE_CONFIG_DIR` | | `~/.claude` |
-| Codex root | `codex_home` | `CODEX_HOME` | | `~/.codex` |
+| Codex root | `codex_home` | — (session `CODEX_HOME` is ignored) | | `~/.codex` |
 | Shared skills folder | `agents_dir` | `SKILLHERD_AGENTS_DIR` | | `~/.agents/skills` |
 | pi skills | `pi_skills` | `SKILLHERD_PI_SKILLS` | | `~/.pi/agent/skills` |
 | Cursor skills | `cursor_skills` | `SKILLHERD_CURSOR_SKILLS` | | `~/.cursor/skills` |

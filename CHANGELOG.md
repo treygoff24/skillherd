@@ -7,6 +7,14 @@ change the command line, the configuration or the library file formats.
 
 ## [Unreleased]
 
+### Fixed
+
+- Codex renders use the configured canonical surface rather than the active
+  account's `CODEX_HOME`. Link liveness follows profile aliases.
+- `update` warns when a requested import differs from its record, even if
+  upstream has nothing new. `info --help` distinguishes the library from
+  project-local skills.
+
 ### Changed
 
 - `search` ranks words by how rarely they occur in the catalog and prints up

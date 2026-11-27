@@ -74,9 +74,9 @@ printf 'CLAUDE_CONFIG_DIR=%s CODEX_HOME=%s\n' "${CLAUDE_CONFIG_DIR-}" "${CODEX_H
 
 Note which skills already sit in each harness folder and whether each is a
 real folder or a link. `skillherd` will leave all of them where they are. If
-`CLAUDE_CONFIG_DIR` or `CODEX_HOME` is set, `skillherd` serves into those
-roots instead of `~/.claude` and `~/.codex`; run it from an environment that
-has the same values as the user's agents.
+`CLAUDE_CONFIG_DIR` is set, `skillherd` can serve there instead of
+`~/.claude`. Codex uses the configured `codex_home`, or `~/.codex`
+by default. An account's inherited `CODEX_HOME` does not redirect rendering.
 
 **Done when** you can list, per harness folder, what is already there.
 

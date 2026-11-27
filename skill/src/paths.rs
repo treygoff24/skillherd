@@ -358,14 +358,12 @@ impl Paths {
             })
             .or_else(|| env_override("CLAUDE_CONFIG_DIR").map(|path| lexical_abs(&cwd, &path)))
             .unwrap_or_else(|| home.join(".claude"));
-        let codex_home = env_override("CODEX_HOME")
-            .map(|path| lexical_abs(&cwd, &path))
-            .or_else(|| {
-                config
-                    .codex_home
-                    .as_ref()
-                    .map(|path| crate::config::config_path(&home, path))
-            })
+        // CODEX_HOME identifies a session/account, not the canonical
+        // surface this manager owns across Codex profiles.
+        let codex_home = config
+            .codex_home
+            .as_ref()
+            .map(|path| crate::config::config_path(&home, path))
             .unwrap_or_else(|| home.join(".codex"));
         let grok_home = env_override("GROK_HOME")
             .map(|path| lexical_abs(&cwd, &path))

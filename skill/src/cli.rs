@@ -77,7 +77,10 @@ pub enum Command {
     /// Find skills by name or description; use --json for all matches.
     Search(SearchArgs),
 
-    /// Describe one skill; use --json for tiers, visibility and import details.
+    /// Describe one skill from the configured library.
+    #[command(
+        long_about = "Describe one skill from the configured library. Use --json for tiers, visibility and import details. For skills loaded only from a project, read the corresponding SKILL.md under that project's .agents/skills or .claude/skills; info does not inspect the active session."
+    )]
     Info(InfoArgs),
 
     /// Activate skills for a tier and render.

@@ -1096,8 +1096,8 @@ fn the_staged_child_never_sees_a_harness_home_override() {
         &format!("source_url={}", file_url(&bare)),
         "skill_path=.agents/skills/staged/SKILL.md",
     ]);
-    // Distinct, creatable paths: the binary itself resolves CODEX_HOME and
-    // GROK_HOME to surfaces and refuses two harnesses on one path.
+    // Distinct, creatable paths: the binary resolves harness settings to
+    // surfaces and refuses two harnesses on one path.
     let scrubbed = [
         "CLAUDE_CONFIG_DIR",
         "CODEX_HOME",
@@ -3039,6 +3039,47 @@ fn a_release_update_is_a_noop_when_the_record_names_the_newest_tag() {
     assert_eq!(env.git(&["rev-parse", "HEAD"]), head);
     assert_eq!(fs::read_to_string(env.record_path(CLI)).unwrap(), record);
     assert!(pool_skill_md(&env, CLI).contains("stable 0.4.1"));
+}
+
+#[test]
+fn a_noop_update_reports_an_existing_import_divergence_each_time() {
+    let mut env = Env::new();
+    let gh = Releases::new(&mut env);
+    gh.publish(&[("@composio/cli@0.4.1", false, 2)]);
+    gh.asset(2, "stable 0.4.1");
+    env.conf(&[]);
+    install::run(&register_args(&[]), &env.paths, false).unwrap();
+    fs::write(
+        env.paths.library.join(CLI).join("SKILL.md"),
+        piece_body(CLI, "local edit"),
+    )
+    .unwrap();
+    env.git(&["commit", "-q", "-am", "local edit"]);
+
+    for _ in 0..2 {
+        let output = env.cli_with_env(
+            &["update", CLI],
+            None,
+            &[(
+                "SKILLHERD_GH".into(),
+                env.paths.gh.as_ref().unwrap().display().to_string(),
+            )],
+        );
+        assert!(output.status.success(), "{:?}", output);
+        let envelope: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(envelope["data"]["releases"][0]["fetched"], false);
+        assert!(
+            envelope["meta"]["warnings"]
+                .as_array()
+                .is_some_and(|warnings| {
+                    warnings
+                        .iter()
+                        .any(|warning| warning["code"] == "local_import_diverged")
+                }),
+            "{envelope}"
+        );
+        assert!(pool_skill_md(&env, CLI).contains("local edit"));
+    }
 }
 
 /// `skillherd update` with no names checks release records beside the npx run,

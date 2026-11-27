@@ -27,13 +27,17 @@ location. `skillherd schema` prints the full contract.
 skillherd list --all                 # every skill and the harnesses that see it
 skillherd list --harness claude      # what one harness sees
 skillherd search "browser automation"
-skillherd info NAME                  # description and how to load the skill
+skillherd info NAME                  # library description and how to load the skill
 skillherd info NAME --json           # tiers, visibility, variants, upstream record
 skillherd doctor                     # exit 1 when warnings remain
 ```
 
 In Razor, call the `skill` tool with `{"name":"NAME"}`. The library must be
 listed in the top-level `skills` array in Razor's configuration.
+
+`info` and `search` inspect the library, not the current session. For a
+project-local skill, use the session's skill list or read the project's
+`.agents/skills/NAME/SKILL.md` or `.claude/skills/NAME/SKILL.md`.
 
 ## Change
 
