@@ -113,7 +113,7 @@ https://github.com/treygoff24/skillherd skillherd` installs into
 
 ```bash
 command -v skillherd            # prints ~/.local/bin/skillherd (expanded)
-skillherd --version             # prints: skillherd 0.1.1
+skillherd --version             # prints: skillherd 0.1.2
 skillherd doctor --json         # prints {"ok":true,...}
 bash ~/src/skillherd/install.sh --verify   # prints "same …/skillherd", exit 0
 ```

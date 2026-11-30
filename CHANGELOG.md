@@ -7,10 +7,16 @@ change the command line, the configuration or the library file formats.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-30
+
 ### Changed
 
 - Imports run `skills@1.9.1` instead of `skills@1.7.0`; the `npx` shim
   accepts only the new pin. That release declares Node.js 22.20 or newer.
+- `search` ranks words by how rarely they occur in the catalog and prints up
+  to five short results with a note when they are partial or limited.
+  `info` prints one short result. Use `--json` or `--pretty` for the full
+  reports.
 
 ### Fixed
 
@@ -28,13 +34,6 @@ change the command line, the configuration or the library file formats.
 - `update` warns when a requested import differs from its record, even if
   upstream has nothing new. `info --help` distinguishes the library from
   project-local skills.
-
-### Changed
-
-- `search` ranks words by how rarely they occur in the catalog and prints up
-  to five short results with a note when they are partial or limited.
-  `info` prints one short result. Use `--json` or `--pretty` for the full
-  reports.
 
 ## [0.1.1] - 2026-10-23
 
