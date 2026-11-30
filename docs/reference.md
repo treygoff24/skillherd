@@ -41,7 +41,7 @@ Less common environment variables:
 | `SKILLHERD_STAGE` | Folder that holds the per-run scratch homes for `npx`; must be inside your home folder | `~/.agents/.skill-stage` |
 | `SKILLHERD_LOCK` | The `skills` lock file | `$XDG_STATE_HOME/skillherd/.skill-lock.json` if `XDG_STATE_HOME` is set, else `~/.agents/.skill-lock.json` |
 | `SKILLHERD_NPX` | The real `npx` to run | the first `npx` on `PATH` that is not the shim |
-| `SKILLHERD_NPX_PKG` | The `skills` package to run | `skills@1.7.0` |
+| `SKILLHERD_NPX_PKG` | The `skills` package to run | `skills@1.9.1` |
 | `SKILLHERD_NPX_CREDENTIALS` | `1` passes your credentials to the `npx` run (see [Network](#network-and-telemetry)) | off |
 | `SKILLHERD_NPX_TELEMETRY` | `1` leaves the `skills` package's telemetry on | off |
 | `SKILLHERD_SNAPSHOT_LOCK` | `1` keeps a copy of the lock file in the library, `.npx/skill-lock.<platform>.json`, committed after each import | off |
@@ -228,7 +228,7 @@ interrupted; then it stays until `skillherd reconcile` finishes it or
 `strip` work offline. These run programs that use the network:
 
 - `sync` with a remote runs `git clone` or `git pull`.
-- `install`, `update` and `remove` run `npx -y skills@1.7.0`, which downloads
+- `install`, `update` and `remove` run `npx -y skills@1.9.1`, which downloads
   the package from the npm registry (unless cached) and clones the source
   repository; the import then runs `git clone` on the source to collect
   harness variants and subagents.

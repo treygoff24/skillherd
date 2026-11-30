@@ -524,7 +524,7 @@ fn meta_reports_the_paths_the_command_acted_on() {
         paths["library"].as_str().unwrap(),
         harness.default_library().to_str().unwrap()
     );
-    assert_eq!(paths["npx_pkg"], "skills@1.7.0");
+    assert_eq!(paths["npx_pkg"], "skills@1.9.1");
     assert!(paths.get("skill_render").is_none(), "{paths}");
     let output = harness.run(&["schema", "output"]);
     let schema = assert_envelope(&output, &["schema", "output"]);

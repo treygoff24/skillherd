@@ -7,8 +7,18 @@ change the command line, the configuration or the library file formats.
 
 ## [Unreleased]
 
+### Changed
+
+- Imports run `skills@1.9.1` instead of `skills@1.7.0`; the `npx` shim
+  accepts only the new pin. That release declares Node.js 22.20 or newer.
+
 ### Fixed
 
+- `update` leaves out a skill whose upstream folder has not changed. From
+  1.7.5 on, `skills update` reinstalls every skill missing from disk, so a
+  staged update got every skill back and refused a skill edited here even
+  when upstream had nothing new. `update NAME --adopt NAME` keeps its download, so it takes
+  upstream again even when nothing changed.
 - Codex renders use the configured canonical surface rather than the active
   account's `CODEX_HOME`. Link liveness follows profile aliases.
 - `update` warns when a requested import differs from its record, even if

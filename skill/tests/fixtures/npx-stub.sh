@@ -4,12 +4,15 @@
 # It is copied to `<home>/bin/npx` (with `<home>/bin/npx.conf` beside it), so
 # every test gets its own log and behaviour without touching the environment.
 # It records the `HOME` it was given and its argv, then stands in for
-# `npx -y skills@1.7.0`:
+# `npx -y skills@1.9.1`:
 #
 #   add <source> [--skill N]… -g -a universal -y   copy `.agents/skills/*` from
 #                                                  `source_dir` into the stage
 #                                                  and write a lock entry
-#   update [name]… -g -y                           re-copy from `source_dir`
+#   update [name]… -g -y                           re-copy from `source_dir`,
+#                                                  changed or not, as skills
+#                                                  1.9 does for a stage that
+#                                                  holds no installed copy
 #   remove <name>… -g -y                           drop the dirs and the entries
 #
 # npx.conf keys: log, exit, source_dir, source_url, skill_path.
@@ -64,10 +67,18 @@ lock="$HOME/.agents/.skill-lock.json"
 
 lock_set() {
   local name=$1
-  python3 - "$lock" "$name" "$source_url" "$skill_path" <<'PY'
-import json, os, sys
+  python3 - "$lock" "$name" "$source_url" "$skill_path" "$skills_home/$name" <<'PY'
+import hashlib, json, os, sys
 
-path, name, url, skill_path = sys.argv[1:5]
+path, name, url, skill_path, folder = sys.argv[1:6]
+# Like the real tool's tree hash: a new upstream folder gets a new hash.
+digest = hashlib.sha1()
+for root, _, files in sorted(os.walk(folder)):
+    for file in sorted(files):
+        full = os.path.join(root, file)
+        digest.update(os.path.relpath(full, folder).encode() + b"\0")
+        with open(full, "rb") as handle:
+            digest.update(handle.read())
 data = {}
 if os.path.exists(path):
     with open(path) as handle:
@@ -79,7 +90,7 @@ data["skills"][name] = {
     "sourceType": "github",
     "sourceUrl": url,
     "skillPath": skill_path or f".agents/skills/{name}/SKILL.md",
-    "skillFolderHash": f"stub-{name}",
+    "skillFolderHash": f"stub-{digest.hexdigest()}",
 }
 os.makedirs(os.path.dirname(path), exist_ok=True)
 with open(path, "w") as handle:

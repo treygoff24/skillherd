@@ -39,7 +39,7 @@ use crate::model::{NpxMeta, PlanOp};
 use crate::paths::Paths;
 
 /// The hidden `skills` agent whose only target is the canonical dir
-/// (`$HOME/.agents/skills`). With `skills@1.7.0`,
+/// (`$HOME/.agents/skills`). With `skills@1.9.1`,
 /// `add … -g -a universal -y` exits 0 and copies into the
 /// canonical dir alone.
 pub const UNIVERSAL_AGENT: &str = "universal";
@@ -118,7 +118,7 @@ impl Stage {
     }
 }
 
-/// One `skills` lock entry, as `skills@1.7.0` writes it.
+/// One `skills` lock entry, as `skills@1.9.1` writes it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LockEntry {
     #[serde(default)]
@@ -966,7 +966,7 @@ mod tests {
             vec![
                 "/opt/homebrew/bin/npx",
                 "-y",
-                "skills@1.7.0",
+                "skills@1.9.1",
                 "add",
                 "owner/repo",
                 "--skill",
@@ -985,7 +985,7 @@ mod tests {
             vec![
                 "/opt/homebrew/bin/npx",
                 "-y",
-                "skills@1.7.0",
+                "skills@1.9.1",
                 "update",
                 "post",
                 "-g",
@@ -1000,7 +1000,7 @@ mod tests {
             vec![
                 "/opt/homebrew/bin/npx",
                 "-y",
-                "skills@1.7.0",
+                "skills@1.9.1",
                 "remove",
                 "post",
                 "-g",
@@ -1012,7 +1012,7 @@ mod tests {
         assert_eq!(op.path, paths.npx);
         assert_eq!(
             op.target.as_deref().unwrap().to_string_lossy(),
-            "-y skills@1.7.0 update -g -y"
+            "-y skills@1.9.1 update -g -y"
         );
     }
 

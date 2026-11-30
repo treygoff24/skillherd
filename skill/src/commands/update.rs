@@ -58,12 +58,40 @@ fn inspect_imports(paths: &Paths, wanted: impl Fn(&str) -> bool) -> Result<BTree
     Ok(names)
 }
 
+/// Drop from this run's stage every arrival whose upstream did not change.
+///
+/// `skills update` reinstalls each locked skill that is missing from disk, and
+/// the stage never holds the installed copies, so it hands back every skill it
+/// was asked about. An arrival whose lock `skillFolderHash` equals the one in
+/// its import record is upstream unchanged: importing it would only re-clone
+/// for variants, and a locally edited pool copy would be refused for an
+/// update that brought nothing. `--adopt NAME` keeps its arrival, so taking
+/// upstream again works without a change upstream.
+pub fn drop_unchanged_arrivals(paths: &Paths, stage: &Stage, adopt: &[String]) -> Result<()> {
+    let lock = npx::read_lock(&stage.lock())?;
+    let inbox = stage.inbox();
+    for name in npx::read_dir_names(&inbox)? {
+        if validate_name(&name).is_err() || adopt.contains(&name) {
+            continue;
+        }
+        let Some(arrived) = lock.get(&name).map(|entry| &entry.skill_folder_hash) else {
+            continue;
+        };
+        let unchanged = read_record(paths, &name)?
+            .is_some_and(|record| !arrived.is_empty() && record.skill_folder_hash == *arrived);
+        if unchanged {
+            npx::remove_path(&inbox.join(&name))?;
+        }
+    }
+    Ok(())
+}
+
 use crate::cli::UpdateArgs;
-use crate::commands::install::{Resolve, Upstream, staged};
+use crate::commands::install::{Resolve, Upstream, read_record, staged};
 use crate::commands::reconcile::Via;
 use crate::error::Result;
 use crate::names::validate_name;
-use crate::npx::Verb;
+use crate::npx::{self, Stage, Verb};
 use crate::paths::Paths;
 use crate::release::{self, Target};
 

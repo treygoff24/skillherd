@@ -100,7 +100,7 @@ fn every_abi_signature_is_pinned() {
 
     assert_eq!(SCHEMA_VERSION, "1.0");
     assert_eq!(MAX_NAME_LEN, 64);
-    assert_eq!(DEFAULT_NPX_PKG, "skills@1.7.0");
+    assert_eq!(DEFAULT_NPX_PKG, "skills@1.9.1");
     assert_eq!(KNOWN_HARNESSES.len(), 6);
 }
 

@@ -304,7 +304,7 @@ shim_check "npx value option keeps package position" $'managed\n<install>\n<repo
 SKILLHERD_REAL_NPX="$TMP/real-first/npx" "$ROOT/bin/npx" --unknown-prefix skills add repo > "$TMP/shim.out" 2> "$TMP/shim.err"
 [ $? -eq 2 ] && [ ! -s "$TMP/shim.out" ] && grep -q 'unsupported npx option' "$TMP/shim.err" \
   && ok "ambiguous npx options cannot bypass managed mutation" || bad "unknown npx option escaped to raw npx"
-shim_check "pinned version routes" $'managed\n<install>\n<repo>' skills@1.7.0 add repo
+shim_check "pinned version routes" $'managed\n<install>\n<repo>' skills@1.9.1 add repo
 shim_check "mutation -- preserves literal option-looking names" $'managed\n<remove>\n<-->\n<-y>' skills remove -- -y
 for verb in experimental_sync experimental_install; do
   SKILLHERD_REAL_NPX="$TMP/real-first/npx" "$ROOT/bin/npx" skills "$verb" > "$TMP/shim.out" 2> "$TMP/shim.err"
@@ -312,7 +312,7 @@ for verb in experimental_sync experimental_install; do
     && ok "$verb cannot run against live HOME" || bad "$verb escaped to raw npx"
 done
 SKILLHERD_BIN="$TMP/skill-spy" SKILLHERD_REAL_NPX="$TMP/real-first/npx" "$ROOT/bin/npx" skills@9.9.9 add repo > "$TMP/shim.out" 2> "$TMP/shim.err"
-[ $? -eq 2 ] && [ ! -s "$TMP/shim.out" ] && grep -q 'version.*skills@1.7.0' "$TMP/shim.err" \
+[ $? -eq 2 ] && [ ! -s "$TMP/shim.out" ] && grep -q 'version.*skills@1.9.1' "$TMP/shim.err" \
   && ok "unsupported mutation version is refused explicitly" || bad "explicit package version was dropped"
 PATH="$TMP/real-first:$TMP/real-second:$PATH" SKILLHERD_REAL_NPX='' "$ROOT/bin/npx" --version > "$TMP/path-order.out" 2>&1
 [ $? -eq 0 ] && [ "$(cat "$TMP/path-order.out")" = $'raw\n<--version>' ] \

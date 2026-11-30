@@ -124,7 +124,7 @@ or stop serving a harness, see [docs/reference.md](docs/reference.md).
 | Rust 1.88 or newer, Cargo, a C linker | building |
 | Bash | `install.sh` |
 | Git | Git libraries and upstream imports |
-| Node.js and `npx` | `skillherd install`, `update` and `remove` only |
+| Node.js 22.20 or newer and `npx` | `skillherd install`, `update` and `remove` only (`skills@1.9.1` declares that Node version; older ones print an npm engine warning) |
 | `gh`, or `GH_TOKEN`/`GITHUB_TOKEN` | GitHub release-asset imports only |
 
 There is no package-registry release; you build from source. `bash
@@ -160,7 +160,7 @@ lists every option.
 install`, `update` or `remove`, so it lands in your library instead of your
 agent folders. Every other `npx` command, and the read-only `skills` commands,
 pass through to the real `npx` unchanged. Unknown `skills` commands,
-unsupported flags and package versions other than the pinned `skills@1.7.0`
+unsupported flags and package versions other than the pinned `skills@1.9.1`
 are refused rather than sent to the real tool against your home folder.
 
 The shim is off by default because it sits in front of every `npx` call on
@@ -251,7 +251,7 @@ an agent to drive `skillherd`. Copy that folder into your library and run
 | `npx skills remove foo -g` | `skillherd remove foo` |
 | `npx skills list` | `skillherd list --all` |
 
-`skillherd install` imports through pinned `skills@1.7.0` into a scratch
+`skillherd install` imports through pinned `skills@1.9.1` into a scratch
 folder, then records the source in your library. It does not activate the
 skill: read it, then run `skillherd on foo`.
 

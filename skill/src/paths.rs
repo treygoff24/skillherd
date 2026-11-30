@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 use crate::model::{PathsInfo, Platform};
 
 /// Default npx package, pinned to the version the plan's facts describe.
-pub const DEFAULT_NPX_PKG: &str = "skills@1.7.0";
+pub const DEFAULT_NPX_PKG: &str = "skills@1.9.1";
 
 /// A conventional Homebrew npx location; automatic discovery scans PATH.
 pub const MAC_NPX: &str = "/opt/homebrew/bin/npx";
@@ -722,7 +722,7 @@ mod tests {
             paths.cursor_skills,
             PathBuf::from("/sandbox/user/.cursor/skills")
         );
-        assert_eq!(paths.npx_pkg, "skills@1.7.0");
+        assert_eq!(paths.npx_pkg, "skills@1.9.1");
         assert!(
             paths.validate().is_ok(),
             "the documented defaults are disjoint"

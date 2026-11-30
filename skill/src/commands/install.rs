@@ -127,6 +127,9 @@ pub fn staged(
                 // npx's lock is now the live lock; reconcile reads it for
                 // source fields.
                 npx::copy_file_if_exists(&built.lock(), &paths.lock)?;
+                if matches!(verb, Verb::Update { .. }) {
+                    crate::commands::update::drop_unchanged_arrivals(paths, &built, resolve.adopt)?;
+                }
                 Some(run)
             }
             None => None,
@@ -252,7 +255,7 @@ fn install_release(args: &InstallArgs, asset: &str, paths: &Paths, dry_run: bool
 }
 
 /// `.npx/<name>.json` as it stands, whatever its source type.
-fn read_record(paths: &Paths, name: &str) -> Result<Option<NpxMeta>> {
+pub(crate) fn read_record(paths: &Paths, name: &str) -> Result<Option<NpxMeta>> {
     let path = paths.library.join(".npx").join(format!("{name}.json"));
     match std::fs::read_to_string(&path) {
         Ok(text) => Ok(serde_json::from_str(&text).ok()),

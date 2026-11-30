@@ -1177,7 +1177,7 @@ fn install_runs_npx_in_the_stage_and_imports_what_it_left() {
     let runs = env.npx_runs();
     assert_eq!(runs.len(), 1, "{runs:?}");
     env.assert_stage_home(&runs[0].0);
-    assert!(runs[0].1.starts_with("-y skills@1.7.0 add owner/repo"));
+    assert!(runs[0].1.starts_with("-y skills@1.9.1 add owner/repo"));
     assert!(
         runs[0].1.contains("-a universal"),
         "the add targets the canonical dir only: {}",
@@ -1237,7 +1237,7 @@ fn install_runs_npx_in_the_stage_and_imports_what_it_left() {
     .unwrap();
     let runs = env.npx_runs();
     assert_eq!(runs.len(), 2);
-    assert!(runs[1].1.starts_with("-y skills@1.7.0 update staged"));
+    assert!(runs[1].1.starts_with("-y skills@1.9.1 update staged"));
     assert!(
         !runs[1].1.contains("-a universal"),
         "update fans out through npx itself: {}",
@@ -1296,6 +1296,55 @@ fn install_runs_npx_in_the_stage_and_imports_what_it_left() {
         "",
         "HEAD still carries the removed tree"
     );
+}
+
+/// `skills update` hands back every skill it was asked about, changed or not
+/// (the stage holds no installed copy). An unchanged upstream is no update: a
+/// local edit is reported, not refused, until `--adopt` takes upstream again.
+#[test]
+fn an_unchanged_upstream_update_leaves_a_local_edit_until_adopted() {
+    let env = Env::new();
+    let source = env.home().join("stub-source");
+    piece(&source.join(".agents/skills"), "steady", "upstream v1");
+    let bare = env.upstream("steady", "claude variant");
+    env.conf(&[
+        &format!("source_dir={}", source.display()),
+        &format!("source_url={}", file_url(&bare)),
+        "skill_path=.agents/skills/steady/SKILL.md",
+    ]);
+    install::run(
+        &InstallArgs {
+            source: "owner/repo".to_string(),
+            skill: strings(&["steady"]),
+            release_asset: None,
+            tag_prefix: None,
+            release_dir: None,
+            adopt: Vec::new(),
+            keep: Vec::new(),
+        },
+        &env.paths,
+        false,
+    )
+    .unwrap();
+    piece(&env.paths.library, "steady", "house edit");
+    env.git(&["commit", "-q", "-am", "house edit"]);
+
+    let data = update::run(&update_args(&["steady"], &[]), &env.paths, false).unwrap();
+    assert_eq!(data["imported"], serde_json::json!([]), "{data}");
+    assert!(pool_skill_md(&env, "steady").contains("house edit"));
+    assert!(
+        warning_codes()
+            .iter()
+            .any(|code| code == "local_import_diverged"),
+        "{:?}",
+        warning_codes()
+    );
+    assert!(!env.paths.stage.exists(), "nothing was refused or kept");
+
+    update::run(&update_args(&["steady"], &["steady"]), &env.paths, false).unwrap();
+    assert!(pool_skill_md(&env, "steady").contains("upstream v1"));
+    assert_eq!(env.record("steady").imported_hash, env.entry_hash("steady"));
+    assert!(!env.paths.stage.exists());
 }
 
 #[test]

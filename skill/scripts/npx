@@ -86,7 +86,7 @@ case "$verb" in
 esac
 [ "${npx_dry_run:-0}" -eq 0 ] || refuse 'put skillherd --dry-run before npx for managed skills mutations'
 # The managed importer pins its package; never silently discard a requested version.
-managed_package="${SKILLHERD_NPX_PKG:-skills@1.7.0}"
+managed_package="${SKILLHERD_NPX_PKG:-skills@1.9.1}"
 case "$package" in
   skills|"$managed_package") ;;
   *) refuse "unsupported version $package; managed mutations require $managed_package" ;;
