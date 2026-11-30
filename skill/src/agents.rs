@@ -173,20 +173,23 @@ pub struct AgentOutcome {
 /// `scratch` is the variant pass's scratch directory; the desired tree is
 /// assembled there so it hashes exactly as the stored copy will. A stored tree
 /// whose hash is not the recorded one was edited here and is refused, never
-/// overwritten or deleted — the same guard `.variants` has.
+/// overwritten or deleted, unless `adopt` takes upstream for the whole skill —
+/// the same guard `.variants` has.
 pub fn import_from_clone(
     paths: &Paths,
     name: &str,
-    dir_name: &str,
     record: &NpxMeta,
     clone: &Path,
     scratch: &Path,
+    adopt: bool,
     dry_run: bool,
 ) -> Result<AgentOutcome> {
     let mut outcome = AgentOutcome {
         recorded: record.harness_agents.clone(),
         ..AgentOutcome::default()
     };
+    let dir_name = crate::variants::upstream_dir_name(record, name);
+    let dir_name = dir_name.as_str();
     let owners: Vec<&str> = if dir_name == name {
         vec![name]
     } else {
@@ -209,9 +212,10 @@ pub fn import_from_clone(
             None
         };
         let recorded = record.harness_agents.get(harness);
-        let edited = current
-            .as_ref()
-            .is_some_and(|current| recorded != Some(current));
+        let edited = !adopt
+            && current
+                .as_ref()
+                .is_some_and(|current| recorded != Some(current));
 
         if files.is_empty() {
             let Some(_) = current else {
@@ -282,7 +286,7 @@ fn agent_refusal(name: &str, harness: &str) -> Refusal {
         name: name.to_string(),
         code: "local_edit_refused".to_string(),
         message: format!(
-            "{name} carries a locally edited {AGENTS_DIR}/{harness} copy, which no upstream agent will overwrite; `skillherd remove {name} --force` discards it"
+            "{name} carries a locally edited {AGENTS_DIR}/{harness} copy, which no upstream agent will overwrite; `--adopt {name}` takes upstream for the whole skill"
         ),
     }
 }

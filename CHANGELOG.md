@@ -19,6 +19,10 @@ change the command line, the configuration or the library file formats.
   staged update got every skill back and refused a skill edited here even
   when upstream had nothing new. `update NAME --adopt NAME` keeps its download, so it takes
   upstream again even when nothing changed.
+- `--adopt NAME` also takes upstream for the skill's edited harness variants
+  (`.variants/`) and subagents instead of refusing them, so one run adopts
+  the whole skill. The doctor hints for edited variants and subagents name
+  that command, and `--adopt` with nothing staged names the recorded source.
 - Codex renders use the configured canonical surface rather than the active
   account's `CODEX_HOME`. Link liveness follows profile aliases.
 - `update` warns when a requested import differs from its record, even if

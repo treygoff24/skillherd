@@ -2791,6 +2791,54 @@ fn a_locally_edited_agent_survives_an_upstream_move_and_is_refused() {
     );
 }
 
+/// `--adopt` takes upstream for the whole skill in one run: the main copy, its
+/// harness variants and its agents, even when upstream did not move.
+#[test]
+fn adopt_takes_upstream_for_edited_variants_and_agents_too() {
+    let env = Env::new();
+    import_design_with_agents(&env);
+    reconcile::run(&env.paths, opts(&[], &[], false)).unwrap();
+    let entry = env.paths.library.join("design");
+    let variant = entry.join(".variants/claude");
+    let agents = entry.join(".harness-agents/claude");
+    let upstream_variant = fs::read_to_string(variant.join("SKILL.md")).unwrap();
+    let upstream_agent = fs::read_to_string(agents.join("design-helper.md")).unwrap();
+    piece(&env.paths.library, "design", "house edit");
+    fs::write(variant.join("SKILL.md"), piece_body("design", "hand edit")).unwrap();
+    fs::write(agents.join("design-helper.md"), "hand edit\n").unwrap();
+    env.git(&["commit", "-q", "-am", "house edits"]);
+
+    env.inbox("design", "universal");
+    let report = reconcile::run(&env.paths, opts(&["design"], &[], false)).unwrap();
+
+    assert!(report.refused.is_empty(), "{:?}", report.refused);
+    assert_eq!(names(&report.imported), ["design"]);
+    assert!(pool_skill_md(&env, "design").contains("universal"));
+    assert_eq!(
+        fs::read_to_string(variant.join("SKILL.md")).unwrap(),
+        upstream_variant
+    );
+    assert_eq!(
+        fs::read_to_string(agents.join("design-helper.md")).unwrap(),
+        upstream_agent
+    );
+    let record = env.record("design");
+    assert_eq!(record.imported_hash, env.entry_hash("design"));
+    assert_eq!(record.variants["claude"], tree_hash(&variant).unwrap());
+    assert_eq!(record.harness_agents["claude"], tree_hash(&agents).unwrap());
+
+    // With nothing staged there is nothing to adopt; the error names the
+    // command that fetches it, with the recorded source filled in.
+    let error = reconcile::run(&env.paths, opts(&["design"], &[], false)).unwrap_err();
+    assert_eq!(error.code(), "usage");
+    assert!(
+        error
+            .to_string()
+            .contains("`skillherd install fixture --skill design --adopt design`"),
+        "{error}"
+    );
+}
+
 #[test]
 fn remove_refuses_a_locally_edited_agent_until_forced() {
     let env = Env::new();

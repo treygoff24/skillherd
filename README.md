@@ -256,8 +256,9 @@ folder, then records the source in your library. It does not activate the
 skill: read it, then run `skillherd on foo`.
 
 If you edited an imported skill, `update` refuses to overwrite it. Rerun with
-`--adopt foo` to take the upstream copy or `--keep foo` to keep yours and stop
-tracking upstream. The download stays in the stage until you decide;
+`--adopt foo` to take the upstream copy, including its harness variants and
+subagents, or `--keep foo` to keep yours and stop tracking upstream.
+`skillherd update foo --adopt foo` works even when upstream has nothing new. The download stays in the stage until you decide;
 `skillherd reconcile --discard foo` deletes it and never touches the library
 copy. `--dry-run` previews any of these.
 

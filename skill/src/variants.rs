@@ -154,7 +154,7 @@ fn failure_line(output: &std::process::Output) -> String {
 
 /// The upstream skill directory name: the basename of the lock entry's
 /// `skillPath` parent, falling back to the canonical name.
-fn upstream_dir_name(record: &NpxMeta, name: &str) -> String {
+pub(crate) fn upstream_dir_name(record: &NpxMeta, name: &str) -> String {
     Path::new(&record.skill_path)
         .parent()
         .and_then(Path::file_name)
@@ -197,12 +197,15 @@ fn is_stored(stored: &Path) -> bool {
 ///
 /// `baseline` is the universal copy the variants are compared against: the
 /// library entry on a real run, and the inbox arrival on a dry run that has not
-/// copied it in yet.
+/// copied it in yet. A stored tree whose hash is not the recorded one was
+/// edited here and is refused, unless `adopt` says to take upstream for the
+/// whole skill.
 pub fn import(
     paths: &Paths,
     name: &str,
     record: &NpxMeta,
     baseline: &Path,
+    adopt: bool,
     dry_run: bool,
 ) -> Result<VariantOutcome> {
     let mut outcome = VariantOutcome {
@@ -304,7 +307,7 @@ pub fn import(
                     continue;
                 }
                 if let Some(current) = current {
-                    if record.variants.get(harness) != Some(&current) {
+                    if !adopt && record.variants.get(harness) != Some(&current) {
                         outcome.refusals.push(variant_refusal(name, harness));
                         continue;
                     }
@@ -329,7 +332,7 @@ pub fn import(
                 let Some(current) = current else {
                     continue;
                 };
-                if record.variants.get(harness) != Some(&current) {
+                if !adopt && record.variants.get(harness) != Some(&current) {
                     outcome.refusals.push(variant_refusal(name, harness));
                     continue;
                 }
@@ -347,9 +350,8 @@ pub fn import(
     }
 
     // Upstream agents come from the same clone and carry the same edit guard.
-    let agents = crate::agents::import_from_clone(
-        paths, name, &dir_name, record, &clone, &scratch, dry_run,
-    )?;
+    let agents =
+        crate::agents::import_from_clone(paths, name, record, &clone, &scratch, adopt, dry_run)?;
     outcome.harness_agents = agents.recorded;
     outcome.refusals.extend(agents.refusals);
     outcome.plan.extend(agents.plan);
@@ -363,7 +365,7 @@ fn variant_refusal(name: &str, harness: &str) -> Refusal {
         name: name.to_string(),
         code: "local_edit_refused".to_string(),
         message: format!(
-            "{name} carries a locally edited .variants/{harness} copy, which no upstream variant will overwrite; `skillherd remove {name} --force` discards it"
+            "{name} carries a locally edited .variants/{harness} copy, which no upstream variant will overwrite; `--adopt {name}` takes upstream for the whole skill"
         ),
     }
 }
@@ -431,6 +433,7 @@ mod tests {
             &record(),
             &paths.library.join("post"),
             false,
+            false,
         )
         .unwrap();
         assert!(outcome.pending);
@@ -439,7 +442,7 @@ mod tests {
 
         fs::create_dir_all(paths.library.join("post")).unwrap();
         let baseline = paths.library.join("post");
-        let outcome = import(&paths, "post", &record(), &baseline, false).unwrap();
+        let outcome = import(&paths, "post", &record(), &baseline, false, false).unwrap();
         assert!(outcome.pending);
         assert!(outcome.reason.unwrap().contains("sourceUrl"));
         assert_eq!(outcome.variants, record().variants);
@@ -458,7 +461,7 @@ mod tests {
         let mut record = record();
         record.source_url = format!("file://{}/nope.git", dir.path().display());
         let baseline = paths.library.join("post");
-        let outcome = import(&paths, "post", &record, &baseline, false).unwrap();
+        let outcome = import(&paths, "post", &record, &baseline, false, false).unwrap();
         assert!(outcome.pending);
         assert!(!outcome.reason.unwrap().is_empty());
         assert!(outcome.refusals.is_empty());
@@ -515,7 +518,7 @@ mod tests {
         let mut record = record();
         record.source_url = format!("file://{}", upstream.display());
         record.skill_path = ".claude/skills/post/SKILL.md".into();
-        let outcome = import(&paths, "post", &record, &baseline, false).unwrap();
+        let outcome = import(&paths, "post", &record, &baseline, false, false).unwrap();
         assert!(!outcome.pending, "{:?}", outcome.reason);
         assert!(outcome.refusals.is_empty());
 

@@ -1121,8 +1121,18 @@ impl<'a> Batch<'a> {
         // not look. Refuse it and name the retry that fetches the arrival.
         for name in &self.opts.adopt {
             if !entries.iter().any(|(candidate, _)| candidate == name) {
+                // `install` always fetches a fresh copy, so name the source
+                // this skill was recorded or locked from when one is known.
+                let source = self
+                    .records
+                    .get(name)
+                    .filter(|record| record.release.is_none())
+                    .map(|record| record.source.clone())
+                    .or_else(|| self.lock.get(name).map(|entry| entry.source.clone()))
+                    .filter(|source| !source.trim().is_empty())
+                    .unwrap_or_else(|| "<source>".to_string());
                 return Err(Error::usage(format!(
-                    "--adopt {name}: no inbox directory named {name}, so there is nothing to adopt; `skillherd install <source> --skill {name} --adopt {name}` fetches the upstream copy and adopts it in one run"
+                    "--adopt {name}: no inbox directory named {name}, so there is nothing to adopt; `skillherd install {source} --skill {name} --adopt {name}` fetches the upstream copy and adopts it, variants included, in one run"
                 )));
             }
         }
@@ -1289,7 +1299,9 @@ impl<'a> Batch<'a> {
         let mut pending = false;
         let mut pending_reason = String::new();
         if let Some(record) = &base {
-            let outcome = variants::import(self.paths, name, record, baseline, self.opts.dry_run)?;
+            let adopt = self.opts.adopt.iter().any(|adopted| adopted == name);
+            let outcome =
+                variants::import(self.paths, name, record, baseline, adopt, self.opts.dry_run)?;
             variants_map = outcome.variants;
             agents_map = outcome.harness_agents;
             revision = outcome.revision;
@@ -1614,11 +1626,13 @@ impl<'a> Batch<'a> {
                 continue;
             };
             let entry = self.paths.library.join(&name);
+            // An adopted name has an arrival, so it is imported, never retried.
             let outcome = variants::import(
                 self.paths,
                 &name,
                 &record,
                 entry.as_path(),
+                false,
                 self.opts.dry_run,
             )?;
             self.plan.extend(outcome.plan.clone());

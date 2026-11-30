@@ -121,7 +121,7 @@ pub const FINDING_CODES: [FindingCode; 20] = [
         code: "variant_drift",
         severity: Severity::Warn,
         fixable: false,
-        remediation: "`skillherd reconcile --adopt {name}` takes upstream again; a local variant is a fork",
+        remediation: "`skillherd update {name} --adopt {name}` takes upstream again, variants included; a local variant is a fork",
     },
     FindingCode {
         code: "variant_pending",
@@ -139,7 +139,7 @@ pub const FINDING_CODES: [FindingCode; 20] = [
         code: "local_edit",
         severity: Severity::Info,
         fixable: false,
-        remediation: "`skillherd reconcile --adopt {name}` takes upstream, `--keep {name}` keeps the house copy",
+        remediation: "`skillherd update {name} --adopt {name}` takes upstream, `--keep {name}` keeps the house copy",
     },
     FindingCode {
         code: "untracked_upstream",
@@ -916,7 +916,7 @@ fn scan_npx_records(paths: &Paths, policy: &Policy, findings: &mut Vec<Finding>)
                         "{name} differs from its import record, so `skillherd reconcile` will refuse to overwrite or delete it"
                     ),
                     format!(
-                        "`skillherd reconcile --adopt {name}` takes upstream, `--keep {name}` keeps the house copy and stops tracking it"
+                        "`skillherd update {name} --adopt {name}` takes upstream, `--keep {name}` keeps the house copy and stops tracking it"
                     ),
                 )),
                 Ok(_) => {}
@@ -953,7 +953,7 @@ fn scan_npx_records(paths: &Paths, policy: &Policy, findings: &mut Vec<Finding>)
                         short(&hash)
                     ),
                     format!(
-                        "`skillherd reconcile` replaces the variant from upstream unless it was edited by hand; `--adopt {name}` takes upstream again"
+                        "`skillherd update {name} --adopt {name}` takes upstream again for the skill and its variants"
                     ),
                 )),
                 Ok(_) => {}
@@ -968,7 +968,7 @@ fn scan_npx_records(paths: &Paths, policy: &Policy, findings: &mut Vec<Finding>)
         for (harness, recorded) in &record.harness_agents {
             let stored = agents::stored_agents(paths, &name, harness);
             let hint = format!(
-                "`skillherd update {name}` re-imports the agents unless they were edited by hand; `skillherd remove {name} --force` discards an edited copy"
+                "`skillherd update {name}` re-imports the agents unless they were edited by hand; `skillherd update {name} --adopt {name}` takes upstream's copy"
             );
             match committed_tree_hash(
                 &paths.library,

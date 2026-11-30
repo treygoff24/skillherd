@@ -62,7 +62,7 @@ for real.
 
 - Installing or updating any upstream skill: it runs third-party code through
   `npx` and puts new instructions in front of every agent.
-- `--adopt NAME` (discards their local edits), `--keep NAME`,
+- `--adopt NAME` (discards their local edits, variants included), `--keep NAME`,
   `remove --force`, `reconcile --discard`, and `doctor --fix`.
 - `SKILLHERD_NPX_CREDENTIALS=1`, which hands tokens and the SSH agent to the
   `npx` run.
